@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼圖遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .title {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .lang-btn {
+            padding: 10px 20px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .lang-btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        .game-section {
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .image-item {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .image-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .image-item.selected {
+            border-color: #667eea;
+            transform: scale(1.05);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .image-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            margin: 20px 0;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        select, input, button {
+            padding: 10px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background: #764ba2;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .timer {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin: 20px 0;
+        }
+
+        .game-area {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .game-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .game-board {
+            display: grid;
+            gap: 2px;
+            max-width: 500px;
+            margin: 0 auto 20px auto;
+            background: #333;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .puzzle-slot {
+            aspect-ratio: 1;
+            background: #f0f0f0;
+            border: 2px dashed #ccc;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .puzzle-slot:hover {
+            background: #e0e0e0;
+            border-color: #667eea;
+        }
+
+        .puzzle-slot.filled {
+            border-style: solid;
+            border-color: #4CAF50;
+        }
+
+        .puzzle-pieces {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 10px;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 10px;
+        }
+
+        .puzzle-piece {
+            aspect-ratio: 1;
+            background-size: cover;
+            background-position: center;
+            border: 3px solid transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .puzzle-piece:hover {
+            transform: scale(1.1);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .puzzle-piece.selected {
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+
+        .puzzle-piece.used {
+            opacity: 0.3;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .sliding-board {
+            display: grid;
+            gap: 2px;
+            max-width: 400px;
+            margin: 0 auto;
+            background: #333;
+            padding: 10px;
+            border-radius: 10px;
+        }
+
+        .sliding-tile {
+            aspect-ratio: 1;
+            background-size: cover;
+            background-position: center;
+            border: 1px solid #666;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            border-radius: 4px;
+        }
+
+        .sliding-tile.empty {
+            background: #222;
+            cursor: default;
+        }
+
+        .sliding-tile:not(.empty):hover {
+            transform: scale(0.95);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            margin: 15% auto;
+            padding: 30px;
+            border-radius: 20px;
+            width: 80%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: scale(1.02);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .error-message {
+            background: #ff4757;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .title {
+                font-size: 1.8em;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            }
+            
+            .game-board {
+                max-width: 300px;
+            }
+            
+            .sliding-board {
+                max-width: 280px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title" id="mainTitle">拼圖遊戲</h1>
+            <button class="lang-btn" id="langBtn" onclick="toggleLanguage()">English</button>
+        </div>
+
+        <!-- 圖片選擇區域 -->
+        <div class="game-section">
+            <h2 class="section-title" id="selectImageTitle">選擇圖片</h2>
+            <div class="image-grid" id="imageGrid"></div>
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <p id="uploadText">點擊上傳自己的圖片</p>
+                <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleImageUpload(event)">
+            </div>
+        </div>
+
+        <!-- 遊戲設定區域 -->
+        <div class="game-section">
+            <h2 class="section-title" id="gameSettingsTitle">遊戲設定</h2>
+            <div class="controls">
+                <div class="control-group">
+                    <label id="gameTypeLabel">遊戲類型:</label>
+                    <select id="gameType">
+                        <option value="traditional">傳統拼圖</option>
+                        <option value="sliding">滑動拼圖</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label id="difficultyLabel">難度:</label>
+                    <select id="difficulty">
+                        <option value="3">3×3 (9片)</option>
+                        <option value="4">4×4 (16片)</option>
+                        <option value="5">5×5 (25片)</option>
+                        <option value="6">6×6 (36片)</option>
+                        <option value="7">7×7 (49片)</option>
+                        <option value="8">8×8 (64片)</option>
+                        <option value="9">9×9 (81片)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label id="timerLabel">計時模式:</label>
+                    <select id="timerMode">
+                        <option value="on">開啟計時</option>
+                        <option value="off">關閉計時</option>
+                    </select>
+                </div>
+                <button class="btn" id="startBtn" onclick="startGame()">開始遊戲</button>
+            </div>
+        </div>
+
+        <!-- 計時器 -->
+        <div class="timer hidden" id="timerDisplay">
+            <span id="timeText">時間: 00:00</span>
+            <button class="btn" id="pauseBtn" onclick="toggleTimer()">暫停</button>
+        </div>
+
+        <!-- 遊戲區域 -->
+        <div class="game-area" id="gameArea">
+            <div class="game-controls">
+                <button class="btn" onclick="resetGame()">重新開始</button>
+                <button class="btn" onclick="showHint()">提示</button>
+            </div>
+            
+            <div id="traditionalGame">
+                <div class="game-board" id="gameBoard"></div>
+                <div class="puzzle-pieces" id="puzzlePieces"></div>
+            </div>
+            
+            <div id="slidingGame" class="hidden">
+                <div class="sliding-board" id="slidingBoard"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 完成遊戲模態框 -->
+    <div id="winModal" class="modal">
+        <div class="modal-content">
+            <h2 id="winTitle">🎉 恭喜完成拼圖！</h2>
+            <p id="winTime"></p>
+            <button class="btn" onclick="closeWinModal()">繼續遊戲</button>
+        </div>
+    </div>
+
+    <!-- 暫停模態框 -->
+    <div id="pauseModal" class="modal">
+        <div class="modal-content">
+            <h2 id="pauseTitle">⏸️ 遊戲已暫停</h2>
+            <p id="pauseText">請點擊繼續按鈕恢復遊戲</p>
+            <button class="btn" onclick="toggleTimer()">繼續</button>
+        </div>
+    </div>
+
+    <script>
+        // 全域變數
+        let currentLanguage = 'zh';
+        let selectedImage = null;
+        let gameStarted = false;
+        let timerInterval = null;
+        let startTime = null;
+        let pausedTime = 0;
+        let isPaused = false;
+        let selectedPiece = null;
+        let puzzleData = [];
+        let slidingPuzzle = [];
+        let emptyIndex = 0;
+        let currentSize = 3;
+
+        // 內建城市地標圖片
+        const builtInImages = [
+            { 
+                id: 'taipei101', 
+                name: '台北101', 
+                nameEn: 'Taipei 101', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="buildingGradient" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" style="stop-color:#667eea;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#764ba2;stop-opacity:1" />
+                            </linearGradient>
+                        </defs>
+                        <rect width="200" height="200" fill="#87CEFA"/>
+                        <rect x="85" y="30" width="30" height="140" fill="url(#buildingGradient)"/>
+                        <rect x="75" y="50" width="50" height="20" fill="#555"/>
+                        <rect x="75" y="84" width="50" height="20" fill="#555"/>
+                        <rect x="75" y="118" width="50" height="20" fill="#555"/>
+                        <rect x="90" y="170" width="20" height="10" fill="#FFD700"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Taipei 101</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'sydney', 
+                name: '雪梨歌劇院', 
+                nameEn: 'Sydney Opera House', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEFA"/>
+                        <ellipse cx="60" cy="130" rx="40" ry="50" fill="#fff"/>
+                        <ellipse cx="100" cy="120" rx="35" ry="60" fill="#fff"/>
+                        <ellipse cx="140" cy="130" rx="40" ry="50" fill="#fff"/>
+                        <rect x="20" y="160" width="160" height="20" fill="#333"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Sydney Opera</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'paris', 
+                name: '巴黎鐵塔', 
+                nameEn: 'Eiffel Tower', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEFA"/>
+                        <polygon points="100,30 120,170 80,170" fill="#333"/>
+                        <rect x="70" y="100" width="60" height="5" fill="#333"/>
+                        <rect x="75" y="130" width="50" height="5" fill="#333"/>
+                        <rect x="95" y="30" width="10" height="20" fill="#333"/>
+                        <rect x="75" y="170" width="50" height="10" fill="#333"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Eiffel Tower</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'london', 
+                name: '倫敦大笨鐘', 
+                nameEn: 'Big Ben', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEFA"/>
+                        <rect x="85" y="50" width="30" height="120" fill="#996"/>
+                        <rect x="75" y="170" width="50" height="10" fill="#996"/>
+                        <circle cx="100" cy="80" r="15" fill="#fff"/>
+                        <circle cx="100" cy="80" r="10" fill="none" stroke="#333" stroke-width="2"/>
+                        <line x1="100" y1="80" x2="100" y2="75" stroke="#333" stroke-width="2"/>
+                        <line x1="100" y1="80" x2="105" y2="80" stroke="#333" stroke-width="2"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Big Ben</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'newyork', 
+                name: '自由女神像', 
+                nameEn: 'Statue of Liberty', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <rect x="95" y="140" width="10" height="40" fill="#668b3c"/>
+                        <ellipse cx="100" cy="70" rx="15" ry="20" fill="#668b3c"/>
+                        <polygon points="100,50 105,15 95,60" fill="#668b3c"/>
+                        <rect x="100" y="50" width="20" height="3" fill="#668b3c"/>
+                        <rect x="85" y="100" width="30" height="40" fill="#668b3c"/>
+                        <rect x="75" y="180" width="50" height="10" fill="#999"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Statue Liberty</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'tokyo', 
+                name: '東京鐵塔', 
+                nameEn: 'Tokyo Tower', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <polygon points="100,30 120,170 80,170" fill="#ff4b2b"/>
+                        <rect x="70" y="100" width="60" height="5" fill="#fff"/>
+                        <rect x="75" y="130" width="50" height="5" fill="#fff"/>
+                        <rect x="95" y="30" width="10" height="20" fill="#ff4b2b"/>
+                        <rect x="75" y="170" width="50" height="10" fill="#ff4b2b"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Tokyo Tower</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'rome', 
+                name: '羅馬競技場', 
+                nameEn: 'Colosseum', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <ellipse cx="100" cy="140" rx="80" ry="40" fill="#ccc"/>
+                        <ellipse cx="100" cy="120" rx="70" ry="50" fill="none" stroke="#999" stroke-width="10"/>
+                        <ellipse cx="100" cy="100" rx="60" ry="40" fill="none" stroke="#999" stroke-width="8"/>
+                        <ellipse cx="100" cy="80" rx="50" ry="30" fill="none" stroke="#999" stroke-width="6"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Colosseum</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'india', 
+                name: '泰姬瑪哈陵', 
+                nameEn: 'Taj Mahal', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <circle cx="100" cy="100" r="40" fill="#fff"/>
+                        <circle cx="70" cy="120" r="20" fill="#fff"/>
+                        <circle cx="130" cy="120" r="20" fill="#fff"/>
+                        <circle cx="50" cy="140" r="15" fill="#fff"/>
+                        <circle cx="150" cy="140" r="15" fill="#fff"/>
+                        <rect x="30" y="160" width="140" height="20" fill="#fff"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Taj Mahal</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'pisa', 
+                name: '比薩斜塔', 
+                nameEn: 'Leaning Tower of Pisa', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <rect x="85" y="40" width="30" height="130" fill="#fff" transform="rotate(5 100 105)"/>
+                        <rect x="75" y="60" width="50" height="5" fill="#999" transform="rotate(5 100 62.5)"/>
+                        <rect x="75" y="85" width="50" height="5" fill="#999" transform="rotate(5 100 87.5)"/>
+                        <rect x="75" y="110" width="50" height="5" fill="#999" transform="rotate(5 100 112.5)"/>
+                        <rect x="75" y="135" width="50" height="5" fill="#999" transform="rotate(5 100 137.5)"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Pisa Tower</text>
+                    </svg>
+                `)
+            },
+            { 
+                id: 'dubai', 
+                name: '杜拜哈里發塔', 
+                nameEn: 'Burj Khalifa', 
+                url: 'data:image/svg+xml;base64,' + btoa(`
+                    <svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="200" height="200" fill="#87CEEA"/>
+                        <rect x="95" y="20" width="10" height="150" fill="#333"/>
+                        <rect x="85" y="60" width="30" height="80" fill="#555"/>
+                        <rect x="75" y="100" width="50" height="70" fill="#777"/>
+                        <rect x="70" y="170" width="60" height="10" fill="#999"/>
+                        <text x="100" y="195" text-anchor="middle" font-family="Arial" font-size="12" fill="#333">Burj Khalifa</text>
+                    </svg>
+                `)
+            }
+        ];
+
+        // 語言對應文字
+        const texts = {
+            zh: {
+                mainTitle: '拼圖遊戲',
+                selectImageTitle: '選擇圖片',
+                gameSettingsTitle: '遊戲設定',
+                gameTypeLabel: '遊戲類型:',
+                difficultyLabel: '難度:',
+                timerLabel: '計時模式:',
+                uploadText: '點擊上傳自己的圖片',
+                startBtn: '開始遊戲',
+                pauseBtn: '暫停',
+                continueBtn: '繼續',
+                timeText: '時間: ',
+                winTitle: '🎉 恭喜完成拼圖！',
+                winTimeText: '你的完成時間: ',
+                pauseTitle: '⏸️ 遊戲已暫停',
+                pauseText: '請點擊繼續按鈕恢復遊戲',
+                closeBtn: '繼續遊戲',
+                resetBtn: '重新開始',
+                hintBtn: '提示',
+                gameTypes: {
+                    traditional: '傳統拼圖',
+                    sliding: '滑動拼圖'
+                },
+                timerModes: {
+                    on: '開啟計時',
+                    off: '關閉計時'
+                },
+                shapeError: '圖形不符！',
+                selectImageError: '請先選擇圖片！',
+                pieces: '片',
+                dragText: '或拖放圖片到此處'
+            },
+            en: {
+                mainTitle: 'Puzzle Game',
+                selectImageTitle: 'Select Image',
+                gameSettingsTitle: 'Game Settings',
+                gameTypeLabel: 'Game Type:',
+                difficultyLabel: 'Difficulty:',
+                timerLabel: 'Timer Mode:',
+                uploadText: 'Click to upload your image',
+                startBtn: 'Start Game',
+                pauseBtn: 'Pause',
+                continueBtn: 'Continue',
+                timeText: 'Time: ',
+                winTitle: '🎉 Congratulations!',
+                winTimeText: 'Your completion time: ',
+                pauseTitle: '⏸️ Game Paused',
+                pauseText: 'Click continue button to resume game',
+                closeBtn: 'Continue Game',
+                resetBtn: 'Restart',
+                hintBtn: 'Hint',
+                gameTypes: {
+                    traditional: 'Traditional Puzzle',
+                    sliding: 'Sliding Puzzle'
+                },
+                timerModes: {
+                    on: 'Timer On',
+                    off: 'Timer Off'
+                },
+                shapeError: 'Shape mismatch!',
+                selectImageError: 'Please select an image first!',
+                pieces: ' pieces',
+                dragText: 'or drag and drop image here'
+            }
+        };
+
+        // 初始化遊戲
+        function initGame() {
+            renderImages();
+            updateLanguage();
+            setupGameTypeHandler();
+            setupDragAndDrop();
+        }
+
+        // 渲染內建圖片
+        function renderImages() {
+            const imageGrid = document.getElementById('imageGrid');
+            imageGrid.innerHTML = '';
+            
+            builtInImages.forEach((image, index) => {
+                const imageItem = document.createElement('div');
+                imageItem.className = 'image-item';
+                imageItem.onclick = () => selectImage(image, imageItem);
+                
+                const img = document.createElement('img');
+                img.src = image.url;
+                img.alt = image.name;
+                img.onerror = () => {
+                    console.warn(`Failed to load image: ${image.name}`);
+                    img.src = generateFallbackImage(image.name);
+                };
+                
+                const label = document.createElement('div');
+                label.className = 'image-label';
+                label.textContent = currentLanguage === 'zh' ? image.name : image.nameEn;
+                
+                imageItem.appendChild(img);
+                imageItem.appendChild(label);
+                imageGrid.appendChild(imageItem);
+            });
+        }
+
+        // 生成備用圖片
+        function generateFallbackImage(name) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 200;
+            canvas.height = 200;
+            const ctx = canvas.getContext('2d');
+            
+            // 背景
+            ctx.fillStyle = '#87CEEA';
+            ctx.fillRect(0, 0, 200, 200);
+            
+            // 文字
+            ctx.fillStyle = '#333';
+            ctx.font = '20px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(name, 100, 100);
+            
+            return canvas.toDataURL();
+        }
+
+        // 設定拖放功能
+        function setupDragAndDrop() {
+            const uploadArea = document.getElementById('uploadArea');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, preventDefaults, false);
+            });
+            
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            
+            ['dragenter', 'dragover'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'), false);
+            });
+            
+            ['dragleave', 'drop'].forEach(eventName => {
+                uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'), false);
+            });
+            
+            uploadArea.addEventListener('drop', handleDrop, false);
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            if (files.length > 0) {
+                const file = files[0];
+                if (file.type.startsWith('image/')) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const customImage = {
+                            id: 'custom',
+                            name: '自訂圖片',
+                            nameEn: 'Custom Image',
+                            url: e.target.result
+                        };
+                        addCustomImage(customImage);
+                    };
+                    reader.readAsDataURL(file);
+                }
+            }
+        }
+
+        // 選擇圖片
+        function selectImage(image, element) {
+            // 移除之前的選中狀態
+            document.querySelectorAll('.image-item').forEach(item => {
+                item.classList.remove('selected');
+            });
+            
+            // 添加選中狀態
+            element.classList.add('selected');
+            selectedImage = image;
+        }
+
+        // 處理圖片上傳
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const customImage = {
+                        id: 'custom',
+                        name: '自訂圖片',
+                        nameEn: 'Custom Image',
+                        url: e.target.result
+                    };
+                    addCustomImage(customImage);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // 添加自訂圖片
+        function addCustomImage(customImage) {
+            // 移除之前的自訂圖片
+            const existingCustom = document.querySelector('.image-item[data-custom="true"]');
+            if (existingCustom) {
+                existingCustom.remove();
+            }
+            
+            const imageGrid = document.getElementById('imageGrid');
+            const imageItem = document.createElement('div');
+            imageItem.className = 'image-item selected';
+            imageItem.setAttribute('data-custom', 'true');
+            imageItem.onclick = () => selectImage(customImage, imageItem);
+            
+            const img = document.createElement('img');
+            img.src = customImage.url;
+            img.alt = customImage.name;
+            
+            const label = document.createElement('div');
+            label.className = 'image-label';
+            label.textContent = currentLanguage === 'zh' ? customImage.name : customImage.nameEn;
+            
+            imageItem.appendChild(img);
+            imageItem.appendChild(label);
+            imageGrid.appendChild(imageItem);
+            
+            selectedImage = customImage;
+        }
+
+        // 設定遊戲類型處理器
+        function setupGameTypeHandler() {
+            const gameTypeSelect = document.getElementById('gameType');
+            gameTypeSelect.addEventListener('change', updateDifficultyOptions);
+            updateDifficultyOptions(); // 初始化
+        }
+
+        // 更新難度選項
+        function updateDifficultyOptions() {
+            const gameType = document.getElementById('gameType').value;
+            const difficultySelect = document.getElementById('difficulty');
+            difficultySelect.innerHTML = '';
+            
+            const maxSize = gameType === 'sliding' ? 4 : 9;
+            const minSize = 3;
+            
+            for (let i = minSize; i <= maxSize; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                const pieceCount = gameType === 'sliding' ? i * i - 1 : i * i;
+                option.textContent = `${i}×${i} (${pieceCount}${texts[currentLanguage].pieces})`;
+                difficultySelect.appendChild(option);
+            }
+        }
+
+        // 開始遊戲
+        function startGame() {
+            if (!selectedImage) {
+                showError(texts[currentLanguage].selectImageError);
+                return;
+            }
+
+            const gameType = document.getElementById('gameType').value;
+            const difficulty = parseInt(document.getElementById('difficulty').value);
+            const timerMode = document.getElementById('timerMode').value;
+
+            currentSize = difficulty;
+            
+            // 顯示遊戲區域
+            document.getElementById('gameArea').style.display = 'block';
+            gameStarted = true;
+            isPaused = false;
+            pausedTime = 0;
+
+            // 設定計時器
+            if (timerMode === 'on') {
+                document.getElementById('timerDisplay').classList.remove('hidden');
+                startTimer();
+            } else {
+                document.getElementById('timerDisplay').classList.add('hidden');
+            }
+
+            // 根據遊戲類型初始化
+            if (gameType === 'traditional') {
+                initTraditionalGame(difficulty);
+            } else {
+                initSlidingGame(difficulty);
+            }
+        }
+
+        // 初始化傳統拼圖遊戲
+        function initTraditionalGame(size) {
+            document.getElementById('traditionalGame').style.display = 'block';
+            document.getElementById('slidingGame').style.display = 'none';
+
+            const gameBoard = document.getElementById('gameBoard');
+            const puzzlePieces = document.getElementById('puzzlePieces');
+            
+            // 設定網格
+            gameBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            gameBoard.innerHTML = '';
+            puzzlePieces.innerHTML = '';
+
+            // 創建拼圖背板
+            puzzleData = [];
+            for (let i = 0; i < size * size; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'puzzle-slot';
+                slot.textContent = i + 1;
+                slot.onclick = () => placePiece(i);
+                gameBoard.appendChild(slot);
+                puzzleData.push({ occupied: false, correctPiece: i, piece: null });
+            }
+
+            // 創建拼圖片段
+            const pieces = [];
+            for (let i = 0; i < size * size; i++) {
+                pieces.push(i);
+            }
+            
+            // 打散順序
+            shuffleArray(pieces);
+
+            pieces.forEach((pieceIndex, displayIndex) => {
+                const piece = document.createElement('div');
+                piece.className = 'puzzle-piece';
+                piece.dataset.pieceId = pieceIndex;
+                piece.onclick = () => selectPiece(piece, pieceIndex);
+                
+                // 計算背景位置
+                const row = Math.floor(pieceIndex / size);
+                const col = pieceIndex % size;
+                const bgPosX = -col * (100 / (size - 1));
+                const bgPosY = -row * (100 / (size - 1));
+                
+                piece.style.backgroundImage = `url(${selectedImage.url})`;
+                piece.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+                piece.style.backgroundPosition = `${bgPosX}% ${bgPosY}%`;
+                
+                // 添加不規則邊框效果
+                piece.style.clipPath = generateRandomClipPath();
+                
+                puzzlePieces.appendChild(piece);
+            });
+        }
+
+        // 打散陣列
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // 生成隨機不規則形狀
+        function generateRandomClipPath() {
+            const points = [];
+            const numPoints = 8;
+            for (let i = 0; i < numPoints; i++) {
+                const angle = (i / numPoints) * 2 * Math.PI;
+                const radius = 35 + Math.random() * 15; // 35-50%
+                const x = 50 + radius * Math.cos(angle);
+                const y = 50 + radius * Math.sin(angle);
+                points.push(`${Math.max(0, Math.min(100, x))}% ${Math.max(0, Math.min(100, y))}%`);
+            }
+            return `polygon(${points.join(', ')})`;
+        }
+
+        // 選擇拼圖片段
+        function selectPiece(pieceElement, pieceId) {
+            if (pieceElement.classList.contains('used') || isPaused) return;
+
+            // 移除之前選中的片段
+            document.querySelectorAll('.puzzle-piece').forEach(p => {
+                p.classList.remove('selected');
+            });
+
+            // 選中當前片段
+            pieceElement.classList.add('selected');
+            selectedPiece = { element: pieceElement, id: pieceId };
+        }
+
+        // 放置拼圖片段
+        function placePiece(slotIndex) {
+            if (!selectedPiece || isPaused) return;
+
+            const slot = document.querySelectorAll('.puzzle-slot')[slotIndex];
+            
+            // 如果位置已被占用，清除之前的片段
+            if (puzzleData[slotIndex].occupied) {
+                const prevPiece = puzzleData[slotIndex].piece;
+                if (prevPiece) {
+                    prevPiece.classList.remove('used');
+                }
+                puzzleData[slotIndex].occupied = false;
+                puzzleData[slotIndex].piece = null;
+                slot.style.backgroundImage = '';
+                slot.style.backgroundSize = '';
+                slot.style.backgroundPosition = '';
+                slot.textContent = slotIndex + 1;
+                slot.classList.remove('filled');
+            }
+
+            // 檢查是否是正確的片段
+            if (selectedPiece.id === slotIndex) {
+                // 正確放置
+                puzzleData[slotIndex].occupied = true;
+                puzzleData[slotIndex].piece = selectedPiece.element;
+                selectedPiece.element.classList.add('used');
+                selectedPiece.element.classList.remove('selected');
+                
+                // 更新背板顯示
+                slot.style.backgroundImage = selectedPiece.element.style.backgroundImage;
+                slot.style.backgroundSize = selectedPiece.element.style.backgroundSize;
+                slot.style.backgroundPosition = selectedPiece.element.style.backgroundPosition;
+                slot.textContent = '';
+                slot.classList.add('filled');
+                
+                selectedPiece = null;
+                
+                // 檢查是否完成
+                setTimeout(checkTraditionalWin, 100);
+            } else {
+                // 錯誤放置
+                showError(texts[currentLanguage].shapeError);
+            }
+        }
+
+        // 顯示錯誤提示
+        function showError(message) {
+            // 移除舊的錯誤消息
+            const oldError = document.querySelector('.error-message');
+            if (oldError) {
+                oldError.remove();
+            }
+            
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error-message';
+            errorDiv.textContent = message;
+            
+            const container = document.querySelector('.container');
+            container.insertBefore(errorDiv, container.firstChild);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        // 檢查傳統拼圖是否完成
+        function checkTraditionalWin() {
+            const allFilled = puzzleData.every(slot => slot.occupied);
+            if (allFilled) {
+                showWinModal();
+            }
+        }
+
+        // 初始化滑動拼圖遊戲
+        function initSlidingGame(size) {
+            document.getElementById('traditionalGame').style.display = 'none';
+            document.getElementById('slidingGame').style.display = 'block';
+
+            const slidingBoard = document.getElementById('slidingBoard');
+            slidingBoard.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+            slidingBoard.innerHTML = '';
+
+            // 創建滑動拼圖數據
+            slidingPuzzle = [];
+            for (let i = 0; i < size * size - 1; i++) {
+                slidingPuzzle.push(i);
+            }
+            slidingPuzzle.push(null); // 空格
+            emptyIndex = size * size - 1;
+
+            // 打散拼圖
+            shuffleSlidingPuzzle(size);
+
+            // 渲染滑動拼圖
+            renderSlidingPuzzle(size);
+        }
+
+        // 打散滑動拼圖
+        function shuffleSlidingPuzzle(size) {
+            for (let i = 0; i < 1000; i++) {
+                const possibleMoves = getSlidingMoves(size);
+                if (possibleMoves.length > 0) {
+                    const randomMove = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+                    swapSlidingTiles(emptyIndex, randomMove);
+                }
+            }
+        }
+
+        // 獲取可移動的位置
+        function getSlidingMoves(size) {
+            const moves = [];
+            const row = Math.floor(emptyIndex / size);
+            const col = emptyIndex % size;
+
+            // 上
+            if (row > 0) moves.push(emptyIndex - size);
+            // 下
+            if (row < size - 1) moves.push(emptyIndex + size);
+            // 左
+            if (col > 0) moves.push(emptyIndex - 1);
+            // 右
+            if (col < size - 1) moves.push(emptyIndex + 1);
+
+            return moves;
+        }
+
+        // 交換滑動拼圖片段
+        function swapSlidingTiles(emptyIdx, tileIdx) {
+            [slidingPuzzle[emptyIdx], slidingPuzzle[tileIdx]] = [slidingPuzzle[tileIdx], slidingPuzzle[emptyIdx]];
+            emptyIndex = tileIdx;
+        }
+
+        // 渲染滑動拼圖
+        function renderSlidingPuzzle(size) {
+            const slidingBoard = document.getElementById('slidingBoard');
+            slidingBoard.innerHTML = '';
+
+            for (let i = 0; i < size * size; i++) {
+                const tile = document.createElement('div');
+                tile.className = 'sliding-tile';
+                
+                if (slidingPuzzle[i] === null) {
+                    tile.classList.add('empty');
+                } else {
+                    const pieceId = slidingPuzzle[i];
+                    const row = Math.floor(pieceId / size);
+                    const col = pieceId % size;
+                    const bgPosX = -col * (100 / (size - 1));
+                    const bgPosY = -row * (100 / (size - 1));
+                    
+                    tile.style.backgroundImage = `url(${selectedImage.url})`;
+                    tile.style.backgroundSize = `${size * 100}% ${size * 100}%`;
+                    tile.style.backgroundPosition = `${bgPosX}% ${bgPosY}%`;
+                    tile.textContent = pieceId + 1;
+                    tile.onclick = () => moveSlidingTile(i, size);
+                }
+                
+                slidingBoard.appendChild(tile);
+            }
+        }
+
+        // 移動滑動拼圖片段
+        function moveSlidingTile(tileIndex, size) {
+            if (isPaused) return;
+
+            const possibleMoves = getSlidingMoves(size);
+            if (possibleMoves.includes(tileIndex)) {
+                swapSlidingTiles(emptyIndex, tileIndex);
+                renderSlidingPuzzle(size);
+                setTimeout(() => checkSlidingWin(size), 100);
+            }
+        }
+
+        // 檢查滑動拼圖是否完成
+        function checkSlidingWin(size) {
+            let isWin = true;
+            for (let i = 0; i < size * size - 1; i++) {
+                if (slidingPuzzle[i] !== i) {
+                    isWin = false;
+                    break;
+                }
+            }
+            if (isWin && slidingPuzzle[size * size - 1] === null) {
+                showWinModal();
+            }
+        }
+
+        // 計時器功能
+        function startTimer() {
+            startTime = Date.now() - pausedTime;
+            updateTimer();
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function updateTimer() {
+            if (!startTime || isPaused) return;
+            
+            const elapsed = Date.now() - startTime;
+            const minutes = Math.floor(elapsed / 60000);
+            const seconds = Math.floor((elapsed % 60000) / 1000);
+            
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            document.getElementById('timeText').textContent = texts[currentLanguage].timeText + timeString;
+        }
+
+        function toggleTimer() {
+            if (!gameStarted) return;
+
+            isPaused = !isPaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            const pauseModal = document.getElementById('pauseModal');
+
+            if (isPaused) {
+                pauseBtn.textContent = texts[currentLanguage].continueBtn;
+                pauseModal.style.display = 'block';
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                if (startTime) {
+                    pausedTime = Date.now() - startTime;
+                }
+            } else {
+                pauseBtn.textContent = texts[currentLanguage].pauseBtn;
+                pauseModal.style.display = 'none';
+                if (document.getElementById('timerMode').value === 'on') {
+                    startTimer();
+                }
+            }
+        }
+
+        // 顯示勝利模態框
+        function showWinModal() {
+            const winModal = document.getElementById('winModal');
+            const winTime = document.getElementById('winTime');
+            
+            if (startTime && document.getElementById('timerMode').value === 'on') {
+                const elapsed = (isPaused ? pausedTime : Date.now() - startTime);
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                winTime.textContent = texts[currentLanguage].winTimeText + timeString;
+            } else {
+                winTime.textContent = '';
+            }
+            
+            winModal.style.display = 'block';
+            
+            // 停止計時器
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function closeWinModal() {
+            document.getElementById('winModal').style.display = 'none';
+            resetGame();
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            gameStarted = false;
+            selectedPiece = null;
+            puzzleData = [];
+            slidingPuzzle = [];
+            emptyIndex = 0;
+            startTime = null;
+            pausedTime = 0;
+            isPaused = false;
+            
+            document.getElementById('gameArea').style.display = 'none';
+            document.getElementById('timerDisplay').classList.add('hidden');
+            document.getElementById('timeText').textContent = texts[currentLanguage].timeText + '00:00';
+            
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // 顯示提示
+        function showHint() {
+            if (!gameStarted || isPaused) return;
+            
+            const gameType = document.getElementById('gameType').value;
+            
+            if (gameType === 'traditional') {
+                // 為傳統拼圖顯示下一個應該放置的片段
+                const nextEmptySlot = puzzleData.findIndex(slot => !slot.occupied);
+                if (nextEmptySlot !== -1) {
+                    const correctPieceId = nextEmptySlot;
+                    const correctPiece = document.querySelector(`[data-piece-id="${correctPieceId}"]`);
+                    if (correctPiece && !correctPiece.classList.contains('used')) {
+                        correctPiece.style.animation = 'shake 0.5s ease 3';
+                        setTimeout(() => {
+                            correctPiece.style.animation = '';
+                        }, 1500);
+                    }
+                }
+            } else {
+                // 為滑動拼圖找到一個可以移動的片段
+                const possibleMoves = getSlidingMoves(currentSize);
+                if (possibleMoves.length > 0) {
+                    const hintMove = possibleMoves[0];
+                    const tiles = document.querySelectorAll('.sliding-tile');
+                    if (tiles[hintMove]) {
+                        tiles[hintMove].style.animation = 'shake 0.5s ease 3';
+                        setTimeout(() => {
+                            tiles[hintMove].style.animation = '';
+                        }, 1500);
+                    }
+                }
+            }
+        }
+
+        // 語言切換功能
+        function toggleLanguage() {
+            currentLanguage = currentLanguage === 'zh' ? 'en' : 'zh';
+            updateLanguage();
+            renderImages(); // 重新渲染圖片以更新標籤
+            updateDifficultyOptions(); // 更新難度選項
+        }
+
+        function updateLanguage() {
+            // 更新文字元素
+            const elementMap = {
+                'mainTitle': 'mainTitle',
+                'selectImageTitle': 'selectImageTitle', 
+                'gameSettingsTitle': 'gameSettingsTitle',
+                'gameTypeLabel': 'gameTypeLabel',
+                'difficultyLabel': 'difficultyLabel',
+                'timerLabel': 'timerLabel',
+                'uploadText': 'uploadText',
+                'startBtn': 'startBtn',
+                'winTitle': 'winTitle',
+                'pauseTitle': 'pauseTitle',
+                'pauseText': 'pauseText'
+            };
+
+            Object.entries(elementMap).forEach(([textKey, elementId]) => {
+                const element = document.getElementById(elementId);
+                if (element && texts[currentLanguage][textKey]) {
+                    element.textContent = texts[currentLanguage][textKey];
+                }
+            });
+
+            // 更新計時器文字
+            const timeElement = document.getElementById('timeText');
+            if (timeElement) {
+                const currentTime = timeElement.textContent.split(': ')[1] || '00:00';
+                timeElement.textContent = texts[currentLanguage].timeText + currentTime;
+            }
+
+            // 更新暫停按鈕文字
+            const pauseBtn = document.getElementById('pauseBtn');
+            if (pauseBtn) {
+                pauseBtn.textContent = isPaused ? texts[currentLanguage].continueBtn : texts[currentLanguage].pauseBtn;
+            }
+
+            // 更新語言按鈕
+            document.getElementById('langBtn').textContent = currentLanguage === 'zh' ? 'English' : '中文';
+
+            // 更新選擇框選項
+            updateSelectOptions();
+
+            // 更新上傳區域文字
+            const uploadTextElement = document.getElementById('uploadText');
+            if (uploadTextElement) {
+                uploadTextElement.innerHTML = texts[currentLanguage].uploadText + '<br><small>' + texts[currentLanguage].dragText + '</small>';
+            }
+
+            // 更新遊戲控制按鈕
+            const gameControls = document.querySelector('.game-controls');
+            if (gameControls) {
+                const buttons = gameControls.querySelectorAll('.btn');
+                if (buttons.length >= 2) {
+                    buttons[0].textContent = texts[currentLanguage].resetBtn;
+                    buttons[1].textContent = texts[currentLanguage].hintBtn;
+                }
+            }
+
+            // 更新模態框按鈕
+            const winModalBtn = document.querySelector('#winModal .btn');
+            const pauseModalBtn = document.querySelector('#pauseModal .btn');
+            if (winModalBtn) winModalBtn.textContent = texts[currentLanguage].closeBtn;
+            if (pauseModalBtn) pauseModalBtn.textContent = texts[currentLanguage].continueBtn;
+        }
+
+        function updateSelectOptions() {
+            const gameTypeSelect = document.getElementById('gameType');
+            const timerModeSelect = document.getElementById('timerMode');
+            
+            // 保存當前選中值
+            const currentGameType = gameTypeSelect.value;
+            const currentTimerMode = timerModeSelect.value;
+            
+            // 更新遊戲類型選項
+            gameTypeSelect.innerHTML = `
+                <option value="traditional">${texts[currentLanguage].gameTypes.traditional}</option>
+                <option value="sliding">${texts[currentLanguage].gameTypes.sliding}</option>
+            `;
+            gameTypeSelect.value = currentGameType;
+            
+            // 更新計時模式選項
+            timerModeSelect.innerHTML = `
+                <option value="on">${texts[currentLanguage].timerModes.on}</option>
+                <option value="off">${texts[currentLanguage].timerModes.off}</option>
+            `;
+            timerModeSelect.value = currentTimerMode;
+        }
+
+        // 鍵盤事件監聽
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                const openModal = document.querySelector('.modal[style*="block"]');
+                if (openModal) {
+                    if (openModal.id === 'winModal') {
+                        closeWinModal();
+                    } else if (openModal.id === 'pauseModal') {
+                        toggleTimer();
+                    }
+                }
+            }
+        });
+
+        // 點擊模態框外部關閉
+        document.addEventListener('click', function(event) {
+            const modals = document.querySelectorAll('.modal');
+            modals.forEach(modal => {
+                if (event.target === modal) {
+                    if (modal.id === 'winModal') {
+                        closeWinModal();
+                    } else if (modal.id === 'pauseModal') {
+                        toggleTimer();
+                    }
+                }
+            });
+        });
+
+        // 初始化遊戲
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
